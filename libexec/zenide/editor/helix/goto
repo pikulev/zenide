@@ -14,4 +14,7 @@ fi
 # hx нет — поднять в новом окне от корня сессии (сессия = проект, см. zenide project)
 root="$(tmux display-message -p '#{session_path}')"
 [ -d "$root" ] || root="$(tmux display-message -p '#{pane_current_path}')"
-tmux new-window -n hx -c "$root" "hx ."
+# Хук не должен посылать команды в ещё запускающийся редактор.
+win="$(tmux new-window -dP -F '#{window_id}' -n hx -c "$root" hx .)" || exit 1
+tmux set -w -t "$win" @hx_skip_reload 1 || exit 1
+tmux select-window -t "$win"

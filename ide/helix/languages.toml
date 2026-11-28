@@ -34,9 +34,11 @@ formatter = { command = "prettier", args = ["--stdin-filepath", "%{buffer_name}"
 name = "json"
 formatter = { command = "prettier", args = ["--stdin-filepath", "%{buffer_name}"] }
 
-# ── python: ruff форматирует через LSP, просто включаем on-save ──
+# ── python: ty — типы, дополнение и навигация; ruff — линт и формат ──
+# Явный список исключает запасные jedi/pylsp из дефолтов Helix.
 [[language]]
 name = "python"
+language-servers = ["ty", "ruff"]
 auto-format = true
 
 # ── bash: формат руками (:format), автоформат скриптов опасен ──

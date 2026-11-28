@@ -10,17 +10,18 @@
 win="$1"
 [ -n "$win" ] || exit 0
 
-pane="$(tmux list-panes -t "$win" -F '#{pane_id} #{pane_current_command}' 2>/dev/null \
-        | awk '$2 == "hx" { print $1; exit }')"
-[ -n "$pane" ] || exit 0
-
 # zenide open только что сам открыл файл и переключил окно — его инъекция
 # и наша гонялись бы за командную строку hx (падало «reload-all» текстом
-# в буфер). Флаг снимаем и выходим: буфер и так свежий, с диска.
+# в буфер). Флаг снимаем до поиска процесса: при холодном старте hx ещё
+# может не появиться в pane_current_command. Буфер и так свежий, с диска.
 if [ "$(tmux show -wv -t "$win" @hx_skip_reload 2>/dev/null)" = "1" ]; then
     tmux set -w -t "$win" -u @hx_skip_reload
     exit 0
 fi
+
+pane="$(tmux list-panes -t "$win" -F '#{pane_id} #{pane_current_command}' 2>/dev/null \
+        | awk '$2 == "hx" { print $1; exit }')"
+[ -n "$pane" ] || exit 0
 
 set -e
 . "$ZENIDE_LIBEXEC/lib/helix.sh"

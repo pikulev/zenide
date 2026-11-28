@@ -1,5 +1,12 @@
 # Кастомные клавиши yazi (prepend — поверх дефолтов, остальное не трогается).
 
+# Выделение может остаться в другой папке; Enter всегда открывает то,
+# что под курсором. Обычный open по выделению остаётся на o.
+[[mgr.prepend_keymap]]
+on   = "<Enter>"
+run  = "open --hovered"
+desc = "Открыть файл под курсором"
+
 [[mgr.prepend_keymap]]
 on   = "h"
 run  = "plugin leave-guard"
