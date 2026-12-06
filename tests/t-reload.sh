@@ -58,4 +58,32 @@ z open "$FIX/b.txt" 1
 sleep 0.3
 assert_eq "хук снял флаг после перехода open" "$(zt show -wv -t "$win" @hx_skip_reload 2>/dev/null)" ""
 
+# Холодный старт: хук не должен печатать команды в ещё запускающийся hx.
+zt kill-window -t "$win"
+cat > "$FIX/cold-hook" <<'SH'
+#!/bin/bash
+tmux show -wv -t "$1" @hx_skip_reload > "$2" 2>/dev/null
+exec "$ZENIDE_ROOT/bin/zenide" reload "$1"
+SH
+chmod +x "$FIX/cold-hook"
+zt set-hook -g session-window-changed "run-shell '\"$FIX/cold-hook\" #{window_id} \"$FIX/cold-flag\"'"
+z open "$FIX/b.txt" 1
+for _ in $(seq 1 60); do
+    [ -f "$FIX/cold-flag" ] && t_pane hx | grep -q 'NOR' && break
+    sleep 0.1
+done
+assert_eq "холодный старт защищён до вызова хука" "$(cat "$FIX/cold-flag")" 1
+assert_eq "хук холодного старта снял флаг" "$(zt show -wv -t "$(t_win hx)" @hx_skip_reload 2>/dev/null)" ""
+assert_not_has "при старте нет команды в тексте" "$(t_pane hx)" reload-all
+
+# «Домой» без работающего редактора использует ту же защиту.
+zt kill-window -t "$(t_win hx)"
+: > "$FIX/cold-flag"
+z goto
+for _ in $(seq 1 60); do
+    [ -s "$FIX/cold-flag" ] && break
+    sleep 0.1
+done
+assert_eq "холодный goto защищён до вызова хука" "$(cat "$FIX/cold-flag")" 1
+
 exit $FAILED

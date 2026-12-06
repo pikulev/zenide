@@ -19,7 +19,11 @@ if [ -z "$pane" ]; then
     # передаём суффиксом `файл:строка`: helix понимает это в аргументе, и без
     # него первое открытие из попапа (поиск, blame) теряло номер строки.
     [ -z "$line" ] || file="$file:$line"
-    tmux new-window -n hx hx -- "$file"
+    # Создаём без переключения: иначе хук успеет впрыснуть reload-all
+    # в ещё запускающийся hx. Свежий процесс уже читает файл с диска.
+    win="$(tmux new-window -dP -F '#{window_id}' -n hx hx -- "$file")"
+    tmux set -w -t "$win" @hx_skip_reload 1
+    tmux select-window -t "$win"
     exit 0
 fi
 
