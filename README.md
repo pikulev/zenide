@@ -35,6 +35,7 @@
 - 🔎 найти текст по всему проекту, в том числе внутри PDF, Office, zip, sqlite;
 - ✏️ заменить по проекту, с глобами include и exclude;
 - 📦 посмотреть, что изменилось, собрать индекс, закоммитить;
+- 🐳 посмотреть логи контейнера или перезапустить сервис Docker Compose;
 - 🕰  узнать, кто и зачем написал строку, и проследить её историю сквозь
   переименования файла;
 - 🗂  ходить по дереву файлов, не выходя из редактора, или открыть полноценный
@@ -110,8 +111,12 @@
 | `g` · `G` | git-клиент · он же на текущем файле |
 | `D` | дифф ханка под курсором |
 | `B` | blame, история строки и старые версии файла |
+| `d` | открыть lazydocker или вернуться в его окно |
 | `Enter` | в окно Helix, а если он не запущен, то поднять его |
+| `Tab` | вернуться в предыдущее окно |
+| `x` | закрыть текущую панель с подтверждением |
 | `f` · `s` | переключатель проектов · дерево живых сессий |
+| `C-d` | отсоединиться от сессии, сохранив окна |
 | `Space` | попап-терминал в текущем каталоге |
 | `?` | все клавиши сетапа, включая клавиши внутри попапов |
 
@@ -148,10 +153,13 @@ git-клиенте бар не отстаёт. При этом он не тро�
 проектами. Без своего файла zenide ищет в `~/code`, `~/projects`, `~/src`,
 `~/dev`.
 
-В каждом проекте клавиши `e`, `g`, `E`, `G`, `Enter` переиспользуют окна
-инструментов: переключаются в существующее или создают его при первом вызове.
-Получается один Helix, один yazi и один Git-клиент на проект; порядок окон
-не важен.
+В каждом проекте клавиши `e`, `g`, `d`, `R` и `Enter` при первом вызове создают
+окно инструмента, а дальше переключаются в него. Порядок окон не важен.
+
+Например, нажми `C-Space d`, выбери контейнер в lazydocker и открой логи.
+`C-Space Tab` вернёт тебя в предыдущее окно, а `C-Space d` — к тем же логам.
+Для Docker Compose lazydocker запускается из корня проекта. В списке
+контейнеров могут быть и другие проекты на том же Docker-сервере.
 
 ## Выбор инструментов
 
@@ -180,7 +188,7 @@ git-клиенте бар не отстаёт. При этом он не тро�
 keymap yazi отдаёт файл в работающий Helix, lazygit и scooter открывают файлы
 там же, delta подключён и в git, и внутри git-TUI.
 
-Ядро, `brew bundle --file=Brewfile`, 14 формул:
+Основной набор устанавливается командой `brew bundle --file=Brewfile`.
 
 | Потребность | Тул |
 |---|---|
@@ -203,6 +211,7 @@ keymap yazi отдаёт файл в работающий Helix, lazygit и scoo
 | Потребность | Тул |
 |---|---|
 | другие git-клиенты | [gitui](https://github.com/gitui-org/gitui), [tig](https://jonas.github.io/tig/) |
+| контейнеры, логи и Docker Compose | [lazydocker](https://github.com/jesseduffield/lazydocker) (`brew install lazydocker`, нужен работающий Docker) |
 | дифф с учётом синтаксиса | [difftastic](https://difftastic.wilfred.me.uk/) |
 | `ls` с деревом и git-статусом | [eza](https://eza.rocks) |
 | JSON и YAML с фолдингом | [jless](https://jless.io/) |
@@ -212,18 +221,14 @@ keymap yazi отдаёт файл в работающий Helix, lazygit и scoo
 | HTTP-клиент в терминале | [slumber](https://slumber.lucaspickering.me) |
 | линтеры и форматтеры | [shellcheck](https://www.shellcheck.net/), [shfmt](https://github.com/mvdan/sh), [clang-format](https://clang.llvm.org/docs/ClangFormat.html) |
 | markdown LSP | [marksman](https://github.com/artempyanykh/marksman) |
-| рантаймы и LSP | [mise](https://mise.jdx.dev) — node/pnpm/bun, LSP-стек, prettier, ruff, ty одним файлом; [uv](https://docs.astral.sh/uv/) для venv, [rustup](https://rustup.rs) для rust |
+| рантаймы и LSP | [mise](https://mise.jdx.dev) — node/pnpm/bun, LSP-стек, prettier, ruff, ty одним файлом; [uv](https://docs.astral.sh/uv/) для venv |
 
 Там же моё личное, нужное только мне:
 [neovim](https://neovim.io/) как запасной редактор и
 [wireshark](https://www.wireshark.org) ради `tshark` для разбора pcap.
 
-Конфиги лежат в `ide/` и симлинкуются в `~/.config`: `tmux`, `helix`, `yazi`,
-`lazygit`, `ghostty`, `scooter`, `git`, `gitui`, `tig`, `vivify`, `prettier`,
-`slumber`.
-
-LSP под веб-стек, python и rust ставит личный `bootstrap.sh`, а не
-`install.sh`: набор там мой и под мои проекты.
+Конфиги лежат в [`ide/`](ide/). Мой `bootstrap.sh` дополнительно ставит
+[rustup](https://rustup.rs), rust-analyzer и инструменты для веб-стека и Python.
 
 ## Установка
 
@@ -234,19 +239,19 @@ git clone https://github.com/pikulev/zenide.git ~/zenide
 cd ~/zenide && ./try
 ```
 
-`./try` поднимает весь сетап в песочнице: подменяет `HOME` и `XDG_*` внутри клона и
-запускает tmux на отдельном сокете. Твои `~/.config/*`, `~/.tmux.conf` и
-работающие сессии не задеты — личные startup-файлы шелла и git identity не подхватываются. Выход —
-`exit`. Песочница сама печатает, чем отличается от реальной установки, чтобы
-решение принималось по честной картинке.
+Для `./try` нужен tmux. Остальные инструменты доступны, если уже установлены.
+Скрипт задаёт временные `HOME` и `XDG_*` внутри клона и запускает tmux на
+отдельном сокете. Твои настройки и рабочие сессии остаются на месте.
+Правки файлов и действия с доступным Docker-сервером затрагивают реальные
+проекты. Для выхода из последнего шелла набери `exit`.
 
-### Установка
+### Установка на macOS
 
 Установи зависимости и посмотри план изменений. Без аргументов `install.sh`
 показывает план, не меняя файлов:
 
 ```bash
-brew bundle --file=Brewfile        # ядро: 14 формул, этого хватит
+brew bundle --file=Brewfile        # основной набор
 brew bundle --file=Brewfile.full   # по желанию: остальное из таблиц выше
 ./install.sh
 ```

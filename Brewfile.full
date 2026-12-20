@@ -25,6 +25,7 @@ tap  "jannis-baum/tap"
 brew "jannis-baum/tap/vivify"   # markdown-превью в браузере (hx Space m): mermaid, katex, live-reload
 brew "jless"          # JSON/YAML с фолдингом (yazi O)
 brew "slumber"        # TUI HTTP-клиент
+brew "lazydocker"     # C-Space d: контейнеры, логи и Docker Compose
 brew "sevenzip"       # 7zz — распаковка архивов в yazi
 brew "wireshark"      # tshark — движок shell/bin/pcap2flows
 

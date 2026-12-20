@@ -34,13 +34,16 @@ assert_eq "все группы биндов есть в ORDER" "$unknown" ""
 
 # ── 4. ожидаемые клавиши на месте ──────────────────────
 keys_live="$(zt list-keys -N -P '' -T prefix 2>/dev/null | sed 's/^[[:space:]]*//')"
-for k in f s o g G e E D B R Enter Tab Space '?' r; do
+for k in f s o g G d C-d e E D B R Enter Tab Space '?' r; do
     case "$keys_live" in
     "$k "*|*"
 $k "*) t_ok "бинд $k на месте" ;;
     *) t_fail "бинд $k потерялся" ;;
     esac
 done
+prefix_binding() { zt list-keys -T prefix | awk -v k="$1" '$4 == k'; }
+assert_has 'd открывает окно Docker' "$(prefix_binding d)" 'zenide window docker'
+assert_has 'D по-прежнему открывает дифф' "$(prefix_binding D)" 'zenide diff'
 
 # ── 5. кириллические двойники навешены ─────────────────
 # Двойник берётся по ФИЗИЧЕСКОЙ клавише: латинская f сидит там, где в RU «а»
@@ -53,7 +56,7 @@ for _ in $(seq 1 30); do
     sleep 0.1
 done
 live_keys="$(zt list-keys -T prefix 2>/dev/null | awk '{print $4}')"
-for k in f g o B; do
+for k in f g d o B; do
     tw="$(twin_of "$k")"
     assert_has "двойник $k → $tw" "$live_keys" "$tw"
 done
@@ -103,14 +106,15 @@ for _ in $(seq 1 40); do
     sleep 0.1
 done
 check_close() {
-    local key="$1" reply="$2" expected="$3" pane
+    local key="$1" reply="$2" expected="$3" pane index
     pane="$(zt split-window -t t: -P -F '#{pane_id}' 'sleep 30')" || exit 1
+    index="$(zt display-message -pt "$pane" '#{pane_index}')"
     zt send-keys -t view: C-Space "$key"
     for _ in $(seq 1 30); do
         zt capture-pane -pt view: | tail -1 | grep -q '?' && break
         sleep 0.1
     done
-    assert_has "C-Space $key запрашивает подтверждение" "$(zt capture-pane -pt view: | tail -1)" '?'
+    assert_has "C-Space $key показывает штатный текст tmux" "$(zt capture-pane -pt view: | tail -1)" "kill-pane $index? (y/n)"
     if [ "${4:-}" = switch ]; then zt select-pane -t "$original"; fi
     if [ "${4:-}" = gone ]; then zt kill-pane -t "$pane"; fi
     zt send-keys -t view: "$reply"
@@ -136,7 +140,14 @@ check_close ч н 1 gone
 zt bind-key -N 'панели: личный бинд' x display-message 'личный'
 z twins
 for key in x ч; do
-    assert_has "личная команда на $key сохранена" "$(zt list-keys -T prefix | awk -v k="$key" '$4 == k')" 'личный'
+    assert_has "личная команда на $key сохранена" "$(prefix_binding "$key")" 'личный'
 done
+
+zt send-keys -t view: C-Space C-d
+for _ in $(seq 1 30); do
+    [ "$(zt display-message -pt t: '#{session_attached}')" = 0 ] && break
+    sleep 0.1
+done
+assert_eq 'C-Space C-d отсоединил клиент и сохранил сессию' "$(zt display-message -pt t: '#{session_attached}')" 0
 
 exit $FAILED
