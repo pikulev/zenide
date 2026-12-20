@@ -1,0 +1,8 @@
+# Monokai Pro Spectrum
+gui:
+  border: single
+  theme:
+    activeBorderColor: ["#f7f1ff"]
+    inactiveBorderColor: ["#69676c"]
+    selectedLineBgColor: ["#525053"]
+    optionsTextColor: ["#f7f1ff"]

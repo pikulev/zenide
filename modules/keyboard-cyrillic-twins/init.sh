@@ -22,7 +22,7 @@ map="$dir/cyr-map.txt"
 # иначе command-prompt подставит ответ вместо %1 в идентификаторах вроде %10.
 if tmux list-keys -T prefix | grep -Eq '^bind-key +-T prefix +x +confirm-before -p "kill-pane #P\? \(y/n\)" kill-pane$'; then
     tmux bind-key -N 'панели: закрыть панель с подтверждением' x \
-        command-prompt -1 -F -p 'Закрыть панель #P? (y/н)' \
+        command-prompt -1 -F -p 'kill-pane #P? (y/n)' \
         'if-shell -F "##{m/r:^[yн]$,%%}" { kill-pane -t "%"#{s/^%//:pane_id} }'
 fi
 

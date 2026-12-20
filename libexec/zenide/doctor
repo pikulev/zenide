@@ -82,6 +82,7 @@ optional optional.rga rga 'C-Space / — поиск по содержимому 
 optional optional.delta delta 'подсветка diff и blame, C-Space D/B' 'На macOS: brew install git-delta'
 optional optional.bat bat 'подсветка колонки кода в blame; сам попап работает' 'На macOS: brew install bat'
 optional optional.search "$ZENIDE_SEARCH" 'C-Space R — замена по проекту' 'Установи выбранный search-инструмент или измени слот в modules.local.'
+optional optional.lazydocker lazydocker 'C-Space d — окно Docker' 'На macOS: brew install lazydocker'
 optional optional.zoxide zoxide 'прыжок Z в файловом менеджере' 'На macOS: brew install zoxide'
 
 # mise нужен только тогда, когда он уже участвует в окружении.

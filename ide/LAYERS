@@ -25,6 +25,7 @@ gitui    | slot     |               | раскладка и тема gitui бу�
 tig      | slot     | CONTRACT      | в tig нет прыжка на строку в hx
 scooter  | slot     | CONTRACT.toml | «e» на результате замены не откроет файл в hx
 ghostty  | taste    |               | ничего: шрифт, цвета, отступы терминала
+lazydocker | taste  |               | ничего: оформление окна Docker
 slumber  | taste    |               | ничего: тема HTTP-клиента
 vivify   | taste    |               | ничего: вид превью markdown
 git      | global   |               | ничего в zenide; меняет ГЛОБАЛЬНЫЙ git (editor, fetch.prune, identity)

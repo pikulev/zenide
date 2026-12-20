@@ -24,6 +24,32 @@ z window git
 for _ in $(seq 1 30); do [ -s "$FIX/environment" ] && break; sleep 0.1; done
 assert_eq 'git-TUI сохранил XDG песочницы' "$(cat "$FIX/environment")" "$XDG_CONFIG_HOME"
 
+# Docker Compose ищет проект от корня сессии даже при вызове из подпапки.
+cat > "$FIX/bin/docker" <<'SH'
+#!/bin/sh
+[ "$1" = version ] && [ -f "$ZENIDE_TEST_REPORT.ready" ]
+SH
+cat > "$FIX/bin/lazydocker" <<'SH'
+#!/bin/sh
+printf '%s\n' "$XDG_CONFIG_HOME" > "$ZENIDE_TEST_REPORT.docker"
+exec sleep 60
+SH
+chmod +x "$FIX/bin/docker" "$FIX/bin/lazydocker"
+export ZENIDE_TEST_REPORT="$FIX/environment"
+zt new-window -n nested -c "$FIX/deep" 'sleep 60'
+z window docker
+assert_eq 'без демона окно не создаётся' "$(t_win lazydocker)" ''
+touch "$ZENIDE_TEST_REPORT.ready"
+z window docker
+for _ in $(seq 1 30); do [ -s "$ZENIDE_TEST_REPORT.docker" ] && break; sleep 0.1; done
+assert_eq 'lazydocker получил XDG песочницы' "$(cat "$ZENIDE_TEST_REPORT.docker")" "$XDG_CONFIG_HOME"
+assert_eq 'lazydocker работает от корня сессии' "$(zt display-message -p '#{pane_current_path}')" "$(cd "$FIX" && pwd -P)"
+docker_pane="$(zt display-message -p '#{pane_id}')"
+zt select-window -t '=nested'
+rm "$ZENIDE_TEST_REPORT.ready"
+z window docker
+assert_eq 'повторный вызов вернул прежний пейн даже без демона' "$(zt display-message -p '#{pane_id}')" "$docker_pane"
+
 printf 'files=fakefiles\n' > "$ZENIDE_PROFILE/modules.local"
 z jump files
 assert_has 'контекстный переход уважает слот files' "$(t_win fakefiles)" '@'
