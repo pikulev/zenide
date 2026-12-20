@@ -95,4 +95,48 @@ assert_eq "нет трейлинг-комментария после «;»" "$ba
 assert_has "status-right зовёт git-статус" "$(zt show -gv status-right)" "#("
 assert_eq  "status-interval = 5"           "$(zt show -gv status-interval)" "5"
 
+# Подтверждение обрабатывает клиент, поэтому посылаем клавиши через его pty.
+original="$(zt display-message -pt t: '#{pane_id}')"
+zt new-session -d -s view -x 200 -y 50 "env -u TMUX tmux -L $SOCK attach-session -t t"
+for _ in $(seq 1 40); do
+    [ -n "$(zt list-clients -t t -F '#{client_name}')" ] && break
+    sleep 0.1
+done
+check_close() {
+    local key="$1" reply="$2" expected="$3" pane
+    pane="$(zt split-window -t t: -P -F '#{pane_id}' 'sleep 30')" || exit 1
+    zt send-keys -t view: C-Space "$key"
+    for _ in $(seq 1 30); do
+        zt capture-pane -pt view: | tail -1 | grep -q '?' && break
+        sleep 0.1
+    done
+    assert_has "C-Space $key запрашивает подтверждение" "$(zt capture-pane -pt view: | tail -1)" '?'
+    if [ "${4:-}" = switch ]; then zt select-pane -t "$original"; fi
+    if [ "${4:-}" = gone ]; then zt kill-pane -t "$pane"; fi
+    zt send-keys -t view: "$reply"
+    for _ in $(seq 1 30); do
+        zt capture-pane -pt view: | tail -1 | grep -q '?' || break
+        sleep 0.1
+    done
+    assert_eq "C-Space $key → $reply: число панелей" "$(zt display-message -pt t: '#{window_panes}')" "$expected"
+    zt list-panes -t t: -F '#{pane_id}' | grep -Fxq "$original" || { t_fail 'пропала соседняя панель'; exit 1; }
+    zt kill-pane -t "$pane" 2>/dev/null || true
+}
+check_close x н 1
+check_close ч н 1
+check_close x y 1
+check_close ч т 2
+check_close x n 2
+check_close x Enter 2
+check_close ч Escape 2
+check_close ч y 1
+check_close x н 1 switch
+check_close ч н 1 gone
+
+zt bind-key -N 'панели: личный бинд' x display-message 'личный'
+z twins
+for key in x ч; do
+    assert_has "личная команда на $key сохранена" "$(zt list-keys -T prefix | awk -v k="$key" '$4 == k')" 'личный'
+done
+
 exit $FAILED

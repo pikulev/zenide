@@ -16,6 +16,16 @@ dir="$(cd "$(dirname "$0")" && pwd)"
 map="$dir/cyr-map.txt"
 [ -r "$map" ] || exit 0
 
+# confirm-before принимает только одну клавишу. Меняем лишь штатный x
+# до генерации двойников, чтобы ч получил тот же запрос, а личный x сохранился.
+# -F запоминает цель до ответа. В шаблоне отделяем % от номера кавычками,
+# иначе command-prompt подставит ответ вместо %1 в идентификаторах вроде %10.
+if tmux list-keys -T prefix | grep -Eq '^bind-key +-T prefix +x +confirm-before -p "kill-pane #P\? \(y/n\)" kill-pane$'; then
+    tmux bind-key -N 'панели: закрыть панель с подтверждением' x \
+        command-prompt -1 -F -p 'Закрыть панель #P? (y/н)' \
+        'if-shell -F "##{m/r:^[yн]$,%%}" { kill-pane -t "%"#{s/^%//:pane_id} }'
+fi
+
 out="$(mktemp)"
 tmux list-keys -T prefix | awk -v MAP="$map" '
   BEGIN { while ((getline l < MAP) > 0) { split(l, a, "\t"); m[a[1]] = a[2] } }

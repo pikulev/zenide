@@ -57,4 +57,21 @@ assert_eq 'четыре проекта не склеились' "$(zt list-sessi
 z project "$FIX/two/api" >/dev/null 2>&1 || true
 assert_eq 'повторный выбор переиспользует сессию' "$(zt list-sessions -F '#{session_id}' | wc -l | tr -d ' ')" 5
 
+# Запускаем первый проект через s из zsh. TMUX указывает на сокет zenide-test.
+# Проверяем лимит у потомка сервера. Для switch-client по-прежнему нет клиента.
+project_limit() (
+    zt kill-server || exit 1
+    ulimit -Sn "$1" || exit 1
+    if [ -n "${2:-}" ]; then ulimit -Hn "$2" || exit 1; fi
+    zsh -f -c 'source "$ZENIDE_ROOT/shell/parts/tmux.sh" && s "$1"' _ "$FIX" >/dev/null 2>&1 || zt has-session
+    zt run-shell 'ulimit -Sn'
+)
+if (ulimit -Sn 4096) 2>/dev/null; then
+    assert_eq 'сервер через s наследует повышенный лимит' "$(project_limit 256)" 4096
+fi
+if (ulimit -Sn 8192) 2>/dev/null; then
+    assert_eq 's сохраняет более высокий лимит' "$(project_limit 8192)" 8192
+fi
+assert_eq 'при жёстком лимите ниже 4096 исходный лимит сохраняется' "$(project_limit 64 128)" 64
+
 exit "$FAILED"
