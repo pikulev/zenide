@@ -150,4 +150,15 @@ for _ in $(seq 1 30); do
 done
 assert_eq 'C-Space C-d отсоединил клиент и сохранил сессию' "$(zt display-message -pt t: '#{session_attached}')" 0
 
+# Превью yazi. Повторное чтение конфига не должно дублировать переменные
+# терминала или выкидывать штатные переменные tmux.
+assert_eq "проброс графики в окнах" "$(zt show -gwv allow-passthrough)" on
+if zt show -sv input-buffer-size >/dev/null 2>&1; then
+    assert_eq "лимит управляющей последовательности для превью" "$(zt show -sv input-buffer-size)" 104857600
+fi
+zt source-file "$CONF" || exit 1
+for var in TERM TERM_PROGRAM SSH_AUTH_SOCK; do
+    assert_eq "update-environment содержит $var ровно один раз" "$(zt show -gv update-environment | grep -cx "$var")" 1
+done
+
 exit $FAILED
